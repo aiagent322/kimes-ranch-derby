@@ -486,6 +486,14 @@ document.getElementById('statEvents').textContent = EVENTS.length;
 
 // Build nav tabs
 const navTabs = document.getElementById('navTabs');
+// ALL DAYS tab
+const allTab = document.createElement('div');
+allTab.className = 'nav-tab';
+allTab.dataset.day = 'all';
+allTab.innerHTML = '<span>All</span><span class="tab-date">All Days</span>';
+allTab.onclick = () => selectDay('all');
+navTabs.appendChild(allTab);
+
 days.forEach((d, i) => {
   const ev0 = dayMap[d][0];
   const tab = document.createElement('div');
@@ -548,9 +556,12 @@ let currentType = 'all';
 function selectDay(d) {
   currentDay = d;
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.day === d));
-  document.querySelectorAll('.day-section').forEach(s => s.classList.toggle('visible', s.dataset.day === d));
+  if (d === 'all') {
+    document.querySelectorAll('.day-section').forEach(s => s.classList.add('visible'));
+  } else {
+    document.querySelectorAll('.day-section').forEach(s => s.classList.toggle('visible', s.dataset.day === d));
+  }
   applyFilters();
-  // scroll tab into view
   const activeTab = document.querySelector('.nav-tab.active');
   if (activeTab) activeTab.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
 }
@@ -570,19 +581,22 @@ function filterType(btn) {
 }
 
 function applyFilters() {
-  const section = document.querySelector('.day-section[data-day="'+currentDay+'"]');
-  if (!section) return;
+  const sections = currentDay === 'all'
+    ? document.querySelectorAll('.day-section')
+    : document.querySelectorAll('.day-section[data-day="'+currentDay+'"]');
 
-  section.querySelectorAll('.venue-group').forEach(vg => {
-    const vMatch = currentVenue === 'all' || vg.dataset.venue === currentVenue;
-    vg.style.display = vMatch ? '' : 'none';
-
-    if (vMatch) {
+  sections.forEach(section => {
+    section.querySelectorAll('.venue-group').forEach(vg => {
+      const vMatch = currentVenue === 'all' || vg.dataset.venue === currentVenue;
+      let hasVisible = false;
       vg.querySelectorAll('.event-item').forEach(ei => {
         const tMatch = currentType === 'all' || ei.dataset.type === currentType;
-        ei.style.display = tMatch ? '' : 'none';
+        const show = vMatch && tMatch;
+        ei.style.display = show ? '' : 'none';
+        if (show) hasVisible = true;
       });
-    }
+      vg.style.display = (vMatch && hasVisible) ? '' : 'none';
+    });
   });
 }
 
